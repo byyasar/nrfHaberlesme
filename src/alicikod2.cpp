@@ -6,26 +6,21 @@
 #include <RF24_config.h>
 #include <SPI.h>
 #include <printf.h>
-#include <Servo.h>
-
-
-//Servo ESC; // create servo object to control the ESC
-Servo servoPan;
-Servo servoTilt;
 
 
 #define CE_PIN 9
 #define CSN_PIN 10
 
 
-const int Enable_A = 6;
-const int Enable_B = 3;
-const int RightMotorF = 4; // in1 4
-const int RightMotorB = 2; // in2 2
-const int LeftMotorF = 7;  // in3 7
-const int LeftMotorB = 8;  // in4 8
-const int kameraPan = 5;  // pan
-const int kameraTilt = 9;  // tilt
+const int Enable_A = 5;
+const int Enable_B = 6;
+const int RightMotorF = 2; // in1 4
+const int RightMotorB = 4; // in2 3
+const int LeftMotorF = 8;  // in3 2
+const int LeftMotorB = 7;  // in4 1
+const int bicerMotorF = A0;  // in 1
+const int bicerMotorB = A1;  // in 2  
+const int bicerMotorEnable = 3;  // in 3
 
 
 RF24 radio(CE_PIN, CSN_PIN);
@@ -113,8 +108,7 @@ void setup()
   pinMode(Enable_A, OUTPUT);
   pinMode(Enable_B, OUTPUT);
  
-  servoPan.attach(kameraPan);
-  servoTilt.attach(kameraTilt);
+
 
 
   Duraklat();
@@ -137,8 +131,6 @@ void setup()
 
 void loop()
 {
-
-
   if (radio.available())
   {
     radio.read(&data, sizeof(Data_Package));
@@ -155,6 +147,39 @@ void loop()
     Serial.print(" pot2-");
     Serial.println(data.pot2);
  
+    // Sol motor kontrol (solY)
+    if (data.solY > 140) {
+      digitalWrite(LeftMotorB, LOW);
+      digitalWrite(LeftMotorF, HIGH);
+      analogWrite(Enable_B, map(data.solY, 140, 255, 0, 255));
+    } else if (data.solY < 115) {
+      digitalWrite(LeftMotorB, HIGH);
+      digitalWrite(LeftMotorF, LOW);
+      analogWrite(Enable_B, map(data.solY, 115, 0, 0, 255));
+    } else {
+      digitalWrite(LeftMotorB, LOW);
+      digitalWrite(LeftMotorF, LOW);
+      analogWrite(Enable_B, 0);
+    }
+
+    // Sağ motor kontrol (sagY)
+    if (data.sagY > 140) {
+      digitalWrite(RightMotorB, LOW);
+      digitalWrite(RightMotorF, HIGH);
+      analogWrite(Enable_A, map(data.sagY, 140, 255, 0, 255));
+    } else if (data.sagY < 115) {
+      digitalWrite(RightMotorB, HIGH);
+      digitalWrite(RightMotorF, LOW);
+      analogWrite(Enable_A, map(data.sagY, 115, 0, 0, 255));
+    } else {
+      digitalWrite(RightMotorB, LOW);
+      digitalWrite(RightMotorF, LOW);
+      analogWrite(Enable_A, 0);
+    }
+
+     digitalWrite(bicerMotorB, LOW);
+      digitalWrite(bicerMotorF, HIGH);
+      analogWrite(bicerMotorEnable, map(data.pot2, 0, 255, 0, 255));
 
   }
   delay(10);
